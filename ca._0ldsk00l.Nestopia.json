@@ -1,46 +1,48 @@
 {
   "app-id": "ca._0ldsk00l.Nestopia",
-  "runtime": "org.freedesktop.Platform",
-  "sdk": "org.freedesktop.Sdk",
-  "runtime-version": "25.08",
+  "runtime": "org.kde.Platform",
+  "sdk": "org.kde.Sdk",
+  "runtime-version": "6.11",
   "command": "nestopia",
-  "rename-desktop-file": "nestopia.desktop",
+  "rename-desktop-file": "nestopia-jg.desktop",
   "rename-icon": "nestopia",
   "copy-icon": true,
   "finish-args": [
-    "--device=all",
+    "--device=dri",
+    "--device=input",
+    "--device-if=all:!has-input-device",
     "--socket=fallback-x11",
     "--share=ipc",
     "--socket=wayland",
     "--socket=pulseaudio",
     "--filesystem=home:ro"
   ],
-  "cleanup": [
-    "/include",
-    "/share/doc",
-    "/share/man",
-    "*.a"
-  ],
   "modules": [
     {
-      "name": "fltk",
-      "buildsystem": "autotools",
-      "cleanup": [
-        "/bin"
+      "name": "jg",
+      "buildsystem": "simple",
+      "build-commands": [
+        "make -j$FLATPAK_BUILDER_N_JOBS PREFIX=/app install"
       ],
       "sources": [
         {
           "type": "archive",
-          "url": "https://github.com/fltk/fltk/releases/download/release-1.4.4/fltk-1.4.4-source.tar.gz",
-          "sha256": "94b464cce634182c8407adac1be5fc49678986ca93285699b444352af89b4efe"
+          "url": "https://gitlab.com/jgemu/jg/-/archive/2.0.0/jg-2.0.0.tar.gz",
+          "sha512": "5d1b18c0e174c235b64436560fa9fd6581feb74e1ca96f0dfa6e2a012edec14524d71c3aa5ba6530bb985faa574fdc40dd6eeb03d5caf2c01174c1f543038338"
         }
       ]
     },
     {
       "name": "nestopia",
-      "config-opts": [
-        "--enable-gui",
-        "--with-ao"
+      "buildsystem": "simple",
+      "build-commands": [
+        "install -Dm644 nestopia-jg.desktop -t /app/share/applications/",
+        "desktop-file-edit /app/share/applications/nestopia-jg.desktop --set-key=NoDisplay --set-value=false", 
+        "install -Dm644 icons/nestopia256.png -t /app/share/icons/hicolor/256x256/apps/",
+        "mv /app/share/icons/hicolor/256x256/apps/nestopia256.png /app/share/icons/hicolor/256x256/apps/nestopia.png",
+        "ENABLE_STATIC_JG=1 make -j$FLATPAK_BUILDER_N_JOBS PREFIX=/app",
+        "mkdir /app/share/nestopia/",
+        "mv nestopia/* /app/share/nestopia/"
       ],
       "post-install": [
         "install -Dm644 ca._0ldsk00l.Nestopia.appdata.xml -t /app/share/metainfo/"
@@ -48,19 +50,33 @@
       "sources": [
         {
           "type": "archive",
-          "url": "https://github.com/0ldsk00l/nestopia/archive/refs/tags/1.53.2.tar.gz",
-          "sha512": "b6bc3b464e4b160830963a1ff7fd97603883f3c95bada6d0cf46f759cc6d9e18974110a1737ab55223b4f3b06c3272510d2137d493ed16796c4ed3b16edbd04f"
+          "url": "https://gitlab.com/jgemu/nestopia/-/archive/2.0.0/nestopia-2.0.0.tar.gz",
+          "sha512": "3d8c3049b003525556553f2237f723ad18ef3f21ebd3859d57de2f340f65d4bbe7fd215eb6e8e28e1c2e27fa4cb7a3e5809cce95d6eadb4b57f575e0dfde7508"
         },
         {
           "type": "file",
           "path": "ca._0ldsk00l.Nestopia.appdata.xml"
-        },
+        }
+      ]
+    },
+    {
+      "name": "qtea",
+      "buildsystem": "simple",
+      "build-commands": [
+        "mkdir build",
+        "cd build;cmake .. -DQTEA_CORE_DIR=/app/share/nestopia/",
+        "cd build;make -j$FLATPAK_BUILDER_N_JOBS PREFIX=/app",
+        "cd build; install -Dm755 nestopia /app/share/nestopia/",
+        "mkdir /app/bin/",
+        "echo /app/share/nestopia/nestopia > /app/bin/nestopia",
+        "echo /app/share/nestopia/nestopia > /app/bin/nestopia-jg",
+        "chmod +x /app/bin/nestopia /app/bin/nestopia-jg"
+      ],
+      "sources": [
         {
-          "type": "script",
-          "dest-filename": "autogen.sh",
-          "commands": [
-            "autoreconf -vif"
-          ]
+          "type": "archive",
+          "url": "https://gitlab.com/jgemu/qtea/-/archive/0.1.2/qtea-0.1.2.tar.gz",
+          "sha512": "4ce8cca949568b65d685ae940734890c4940e0152b13e8de0326bb36f4aa987c280ee620afc95c013f72020e39e60198b86eb43d3f080a15a6350c6fdba09394"
         }
       ]
     }
